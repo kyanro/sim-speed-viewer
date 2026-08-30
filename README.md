@@ -7,22 +7,31 @@ Android 端末の現在の実効通信速度と、モバイル／Wi-Fi の通信
 ### 通信量・速度モニター
 
 <p align="center">
-  <img src="docs/images/dashboard.png" alt="通信量・速度モニターの初期画面" width="360">
+  <img src="docs/images/dashboard.png" alt="通信量・速度モニターの初期画面" width="260">
 </p>
 
 ### 通知での表示
 
 <p align="center">
-  <img src="docs/images/notification.png" alt="通知領域に表示されたSIM通信量と現在の通信速度" width="720">
+  <img src="docs/images/notification.png" alt="通知領域に表示されたSIM通信量と現在の通信速度" width="520">
 </p>
 
-### にゃーにゃーにゃーのBGM
+通知画像は、プライバシーへの配慮のため対象部分だけを切り出しています。
 
-<p align="center">
-  <img src="docs/images/bgm.png" alt="にゃーにゃーにゃーのBGM再生ボタン" width="720">
-</p>
+## 構成
 
-通知とBGMの画像は、見やすさとプライバシーへの配慮のため、対象部分だけを切り出しています。
+```mermaid
+flowchart LR
+    A["Androidの通信履歴<br/>モバイル・Wi-Fi"] --> D["監視・定期同期"]
+    B["現在の送受信量"] --> D
+    C["現在のデータSIM"] --> D
+
+    D --> E[("端末内に保存")]
+    D --> F["常駐通知"]
+    E --> G["今日・今月・日別表示"]
+
+    H["端末再起動<br/>6時間ごとの同期"] --> D
+```
 
 ## 現在できること
 
@@ -59,6 +68,10 @@ Android 端末の現在の実効通信速度と、モバイル／Wi-Fi の通信
 
 - このアプリをビルドした方は、ぜひ一度、Wabigashi Fumi「にゃーにゃーにゃー」を聴いてみてください。
 - 曲を気に入った方は、「アプリ画面を表示している間はBGMを自動再生する」設定を追加してみてください。初期設定はOFFをおすすめします。
+
+<p align="center">
+  <img src="docs/images/bgm.png" alt="にゃーにゃーにゃーのBGM再生ボタン" width="480">
+</p>
 
 守っていただけたら、作者がとても喜びます。にゃー。
 
