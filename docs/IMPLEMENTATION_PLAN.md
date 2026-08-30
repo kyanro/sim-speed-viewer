@@ -1,6 +1,6 @@
 # Sim Speed Viewer 実装計画
 
-- 文書状態: MVP 実装・SIM／テザリング設定導線反映済み v0.6
+- 文書状態: MVP 実装・任意再生BGM反映済み v0.7
 - 作成日: 2026-08-30
 - 関連仕様: [PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 - 初期コミット: `514401f Initial commit`
@@ -17,6 +17,7 @@
 - 初期画面の現在のデータSIM向け今日／当月1日〜今日カード
 - Android公式の全SIMプロファイル管理画面を開くショートカットと設定画面フォールバック
 - AOSP互換のテザリング設定画面を開くショートカットと無線／システム設定フォールバック
+- 前景限定・初期オフ・オーディオフォーカス対応の任意再生BGM
 - フォアグラウンドサービスと常駐通知
 - 現在のデータSIMの今日を重要指標にした Android 17 の3指標 MetricStyle／Live Update 要求と通常通知へのフォールバック
 - アクティブデータ SIM への監視区間割り当て
@@ -24,6 +25,7 @@
 - 定期同期、再起動後の状態復元
 - クラウドバックアップ・端末間転送・クロスプラットフォーム転送の無効化
 - Apache License 2.0（Copyright 2026 kyanro）
+- 同梱音源をApache License 2.0から除外する権利表記
 
 Google Pixel 10 Pro XL（Android 17 / API 37）で初回実機確認を実施した。NetworkStats のモバイル／Wi-Fi集計、SIM 2 枚の識別、バックグラウンド監視、現在のデータSIM向け今日／当月カード、3指標 MetricStyle 通知、通知からの停止、アプリ更新後の監視自動復帰、期間別履歴と日別グラフまで確認済み。長時間・端末再起動・データ SIM 切替・Android 設定画面との数値比較は継続確認とし、結果は [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md) に記録する。
 

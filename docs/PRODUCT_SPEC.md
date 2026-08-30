@@ -1,6 +1,6 @@
 # Sim Speed Viewer 製品仕様
 
-- 文書状態: MVP 実装・SIM／テザリング設定導線反映 v0.6
+- 文書状態: MVP 実装・任意再生BGM反映 v0.7
 - 作成日: 2026-08-30
 - 対象アプリ: `com.kyanro.sim_speed_viewer`
 - 対応予定: Android 11（API 30）以上
@@ -37,6 +37,7 @@
 - 画面オフ、アプリ画面終了、端末再起動を考慮した継続動作
 - 必要な権限と設定状態を案内する初期設定画面
 - データを端末内だけに保存する機能
+- ユーザー操作で再生するアプリ前景限定BGM
 
 ### 初期版では対象外
 
@@ -153,6 +154,16 @@ Android 10（API 29）以降では SIM 固有の加入者 ID 取得が通常ア�
 - リアルタイム値はメモリ上で更新し、保存用差分は原則 1 分単位にまとめる。
 - 初期案として、分単位の詳細データは 30 日、日別集計は無期限で保持する。実測した容量に応じて変更可能にする。
 
+### F-10 任意再生BGM
+
+- Wabigashi Fumi「にゃーにゃーにゃー」をアプリ内へ同梱し、オフラインで再生する。
+- 初期状態では再生せず、ダッシュボードでユーザーが明示的に再生・停止できるようにする。
+- 再生中は楽曲を繰り返し、小さめのアプリ内音量と端末のメディア音量を併用する。
+- アプリ画面を離れた場合は一時停止し、同じアプリ画面へ戻った場合に再開する。
+- Androidのオーディオフォーカスに従い、通話や他アプリの音声を優先する。
+- BGM再生は通信監視サービスから独立させ、監視の継続性や通知へ影響させない。
+- バックグラウンド再生と専用メディア通知は初期版の対象外とする。
+
 ## 6. 必要な権限・特別アクセス
 
 | 権限・設定 | 目的 | ユーザー操作 |
@@ -183,6 +194,7 @@ MVP では位置情報、連絡先、ストレージ全体、VPN、アクセシ�
 - SIM未分類の参考値
 - 現在速度、接続種別と現在の SIM
 - 監視開始・停止
+- BGMの再生・停止
 - 履歴画面への導線
 
 ### 履歴画面
@@ -249,8 +261,9 @@ MVP では位置情報、連絡先、ストレージ全体、VPN、アクセシ�
 
 ## 12. ライセンス
 
-- アプリ本体および文書を Apache License 2.0 で公開する。
+- ソースコードおよび文書を Apache License 2.0 で公開する。
 - 著作権者表記は `Copyright 2026 kyanro` とする。
+- 同梱音源は Apache License 2.0 の対象外とし、`ASSET_LICENSES.md` で権利表記と由来を明示する。
 
 ## 13. 参考資料
 
@@ -263,3 +276,4 @@ MVP では位置情報、連絡先、ストレージ全体、VPN、アクセシ�
 - [Live Update notifications](https://developer.android.com/develop/ui/views/notifications/live-update)
 - [MetricStyle notifications](https://developer.android.com/develop/ui/views/notifications/metric-style)
 - [Google Play のフォアグラウンドサービス要件](https://support.google.com/googleplay/android-developer/answer/13392821)
+- [Android のオーディオフォーカス](https://developer.android.com/media/optimize/audio-focus)

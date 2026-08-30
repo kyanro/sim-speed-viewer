@@ -53,9 +53,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,12 +71,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.kyanro.sim_speed_viewer.data.model.Attribution
 import com.kyanro.sim_speed_viewer.data.model.DailyUsage
 import com.kyanro.sim_speed_viewer.data.model.DateRange
 import com.kyanro.sim_speed_viewer.data.model.PeriodUsage
 import com.kyanro.sim_speed_viewer.data.model.SimInfo
 import com.kyanro.sim_speed_viewer.data.model.UsageTotals
+import com.kyanro.sim_speed_viewer.media.AppBgmPlayer
 import com.kyanro.sim_speed_viewer.util.ByteFormatter
 import com.kyanro.sim_speed_viewer.util.DateFormatter
 import java.time.Instant
@@ -93,8 +100,37 @@ private enum class AppPage(val label: String, val shortLabel: String) {
 fun SimSpeedApp(viewModel: MainViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var page by remember { mutableStateOf(AppPage.DASHBOARD) }
     var startAfterPermission by remember { mutableStateOf(false) }
+    var bgmEnabled by rememberSaveable { mutableStateOf(false) }
+    val currentBgmEnabled by rememberUpdatedState(bgmEnabled)
+    val bgmPlayer = remember(context.applicationContext) {
+        AppBgmPlayer(context.applicationContext)
+    }
+
+    DisposableEffect(lifecycleOwner, bgmPlayer) {
+        bgmPlayer.onPermanentlyStopped = { bgmEnabled = false }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    bgmPlayer.setHostActive(true)
+                    if (currentBgmEnabled) bgmPlayer.play()
+                }
+
+                Lifecycle.Event.ON_STOP -> bgmPlayer.setHostActive(false)
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            bgmPlayer.setHostActive(true)
+        }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            bgmPlayer.release()
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -130,6 +166,17 @@ fun SimSpeedApp(viewModel: MainViewModel) {
 
     fun openTetheringSettings() {
         launchTetheringSettings(context)
+    }
+
+    fun toggleBgm() {
+        if (bgmEnabled) {
+            bgmPlayer.stop()
+            bgmEnabled = false
+        } else if (bgmPlayer.play()) {
+            bgmEnabled = true
+        } else {
+            Toast.makeText(context, "BGMを再生できませんでした", Toast.LENGTH_LONG).show()
+        }
     }
 
     fun startMonitor() {
@@ -182,6 +229,8 @@ fun SimSpeedApp(viewModel: MainViewModel) {
                     onRequestPhonePermission = ::requestPhonePermission,
                     onOpenSimSettings = ::openSimSettings,
                     onOpenTetheringSettings = ::openTetheringSettings,
+                    bgmEnabled = bgmEnabled,
+                    onToggleBgm = ::toggleBgm,
                     onOpenHistory = { preset ->
                         viewModel.selectPreset(preset)
                         page = AppPage.HISTORY
@@ -221,6 +270,8 @@ private fun DashboardScreen(
     onRequestPhonePermission: () -> Unit,
     onOpenSimSettings: () -> Unit,
     onOpenTetheringSettings: () -> Unit,
+    bgmEnabled: Boolean,
+    onToggleBgm: () -> Unit,
     onOpenHistory: (PeriodPreset) -> Unit
 ) {
     LazyColumn(
@@ -296,6 +347,37 @@ private fun DashboardScreen(
         item {
             Text(
                 text = "SIM別は監視中に識別できた分です。監視前や停止中など、SIMを特定できなかったモバイル通信はSIM未分類として分けて表示します。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        item { SectionTitle("BGM") }
+        item {
+            BgmCard(
+                enabled = bgmEnabled,
+                onToggle = onToggleBgm
+            )
+        }
+    }
+}
+
+@Composable
+private fun BgmCard(enabled: Boolean, onToggle: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("にゃーにゃーにゃー", fontWeight = FontWeight.Bold)
+            Text(
+                text = "Wabigashi Fumi / OTOGI SHIFT",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            OutlinedButton(
+                onClick = onToggle,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (enabled) "BGMを停止" else "BGMを再生")
+            }
+            Text(
+                text = "初期状態はオフです。アプリ画面を表示している間だけ小さめの音量で繰り返し再生し、通話や他の音声を優先します。端末のメディア音量でも調整できます。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
