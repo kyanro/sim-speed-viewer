@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">通信量・速度モニター</string>
-    <string name="notification_channel_name">通信速度モニター</string>
-    <string name="notification_channel_description">現在のダウンロード・アップロード速度を常時表示します</string>
-    <string name="monitor_notification_title">通信速度を計測中</string>
+    <string name="notification_channel_name">通信量・速度モニター</string>
+    <string name="notification_channel_description">現在のデータSIMの今日の通信量と、ダウンロード・アップロード速度を常時表示します</string>
+    <string name="monitor_notification_title">データSIMの今日の通信量を取得中</string>
     <string name="monitor_stop">監視停止</string>
 </resources>

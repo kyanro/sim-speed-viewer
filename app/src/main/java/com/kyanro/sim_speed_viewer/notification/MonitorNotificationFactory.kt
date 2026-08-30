@@ -53,9 +53,16 @@ class MonitorNotificationFactory(private val context: Context) {
             stopIntent
         ).build()
 
+        val todayUsage = snapshot.activeSimTodayBytes
+        val simName = snapshot.activeSimName
+        val title = todayUsage?.let { bytes ->
+            "${simName ?: "データSIM"} 今日 ${ByteFormatter.bytes(bytes)}"
+        } ?: simName?.let { "$it 今日の通信量を取得中" }
+            ?: context.getString(R.string.monitor_notification_title)
+
         val builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_speed)
-            .setContentTitle(context.getString(R.string.monitor_notification_title))
+            .setContentTitle(title)
             .setContentText(
                 "↓ ${ByteFormatter.speed(snapshot.downloadBytesPerSecond)}  " +
                     "↑ ${ByteFormatter.speed(snapshot.uploadBytesPerSecond)}"
@@ -69,14 +76,24 @@ class MonitorNotificationFactory(private val context: Context) {
             .addAction(stopAction)
 
         if (Build.VERSION.SDK_INT >= 37) {
+            val style = Notification.MetricStyle()
+            if (todayUsage != null) {
+                style
+                    .addMetric(usageMetric(todayUsage, "SIM今日"))
+                    .addMetric(speedMetric(snapshot.downloadBytesPerSecond, "下り"))
+                    .addMetric(speedMetric(snapshot.uploadBytesPerSecond, "上り"))
+                    .setCriticalMetric(0)
+            } else {
+                style
+                    .addMetric(speedMetric(snapshot.downloadBytesPerSecond, "下り"))
+                    .addMetric(speedMetric(snapshot.uploadBytesPerSecond, "上り"))
+                    .setCriticalMetric(0)
+            }
             builder
-                .setStyle(
-                    Notification.MetricStyle()
-                        .addMetric(speedMetric(snapshot.downloadBytesPerSecond, "下り"))
-                        .addMetric(speedMetric(snapshot.uploadBytesPerSecond, "上り"))
-                        .setCriticalMetric(0)
+                .setStyle(style)
+                .setShortCriticalText(
+                    todayUsage?.let(::shortUsage) ?: shortSpeed(snapshot.downloadBytesPerSecond)
                 )
-                .setShortCriticalText(shortSpeed(snapshot.downloadBytesPerSecond))
                 .setRequestPromotedOngoing(true)
         }
         return builder.build()
@@ -103,6 +120,48 @@ class MonitorNotificationFactory(private val context: Context) {
         )
     }
 
+    @androidx.annotation.RequiresApi(37)
+    private fun usageMetric(bytes: Long, label: String): Notification.Metric {
+        val value: Float
+        val unit: String
+        val maximumFractionDigits: Int
+        when {
+            bytes >= GIBIBYTE -> {
+                value = bytes / GIBIBYTE.toFloat()
+                unit = "GB"
+                maximumFractionDigits = 1
+            }
+            bytes >= MEBIBYTE -> {
+                value = bytes / MEBIBYTE.toFloat()
+                unit = "MB"
+                maximumFractionDigits = 1
+            }
+            bytes >= KIBIBYTE -> {
+                value = bytes / KIBIBYTE.toFloat()
+                unit = "KB"
+                maximumFractionDigits = 0
+            }
+            else -> {
+                value = bytes.toFloat()
+                unit = "B"
+                maximumFractionDigits = 0
+            }
+        }
+        return Notification.Metric(
+            Notification.Metric.FixedFloat(value, unit, 0, maximumFractionDigits),
+            label
+        )
+    }
+
+    private fun shortUsage(bytes: Long): String = when {
+        bytes >= 10 * GIBIBYTE -> "本日${bytes / GIBIBYTE}G"
+        bytes >= GIBIBYTE -> "本日${ONE_DECIMAL.format(bytes / GIBIBYTE.toDouble())}G"
+        bytes >= 10 * MEBIBYTE -> "本日${bytes / MEBIBYTE}M"
+        bytes >= MEBIBYTE -> "本日${ONE_DECIMAL.format(bytes / MEBIBYTE.toDouble())}M"
+        bytes >= KIBIBYTE -> "本日${bytes / KIBIBYTE}K"
+        else -> "本日${bytes}B"
+    }
+
     private fun shortSpeed(bytesPerSecond: Long): String = when {
         bytesPerSecond >= 1024L * 1024L -> "↓${ONE_DECIMAL.format(bytesPerSecond / (1024.0 * 1024.0))}M"
         bytesPerSecond >= 1024L -> "↓${(bytesPerSecond / 1024L)}K"
@@ -112,6 +171,9 @@ class MonitorNotificationFactory(private val context: Context) {
     companion object {
         const val CHANNEL_ID = "network_speed_monitor"
         const val NOTIFICATION_ID = 1001
+        private const val KIBIBYTE = 1024L
+        private const val MEBIBYTE = 1024L * KIBIBYTE
+        private const val GIBIBYTE = 1024L * MEBIBYTE
         private val ONE_DECIMAL = DecimalFormat("0.0")
     }
 }

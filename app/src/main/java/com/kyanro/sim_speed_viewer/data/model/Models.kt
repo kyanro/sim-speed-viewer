@@ -84,12 +84,24 @@ data class PeriodUsage(
     val fromCache: Boolean = false
 ) {
     val total: UsageTotals get() = mobile + wifi
+
+    fun totalsForSim(subscriptionId: Int): UsageTotals = simUsage
+        .asSequence()
+        .filter { it.subscriptionId == subscriptionId }
+        .fold(UsageTotals()) { total, item -> total + item.totals }
+
+    fun unattributedSimTotals(): UsageTotals = simUsage
+        .asSequence()
+        .filter { it.subscriptionId == null }
+        .fold(UsageTotals()) { total, item -> total + item.totals }
 }
 
 data class SpeedSnapshot(
     val downloadBytesPerSecond: Long = 0,
     val uploadBytesPerSecond: Long = 0,
+    val activeSimTodayBytes: Long? = null,
     val transport: TransportType = TransportType.NONE,
+    val activeSimSubscriptionId: Int? = null,
     val activeSimName: String? = null,
     val sampledAtMillis: Long = 0,
     val monitoring: Boolean = false

@@ -6,8 +6,10 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import com.kyanro.sim_speed_viewer.SimSpeedApplication
+import com.kyanro.sim_speed_viewer.data.model.DateRange
 import com.kyanro.sim_speed_viewer.data.model.SpeedSnapshot
 import com.kyanro.sim_speed_viewer.data.model.TransportType
+import com.kyanro.sim_speed_viewer.data.repository.UsageRepository
 import com.kyanro.sim_speed_viewer.notification.MonitorNotificationFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import java.time.LocalDate
 import java.util.UUID
 
 class NetworkMonitorService : Service() {
@@ -30,6 +33,11 @@ class NetworkMonitorService : Service() {
     private val bootSessionId = UUID.randomUUID().toString()
     private var pending: PendingInterval? = null
     private var currentSimName: String? = null
+    private var dailyUsageDate: LocalDate? = null
+    private var dailyUsageSubscriptionId: Int? = null
+    private var activeSimTodayBytes: Long? = null
+    private var activeSimUsageInitialized = false
+    private var lastActiveSimUsageAttemptAt = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -80,6 +88,24 @@ class NetworkMonitorService : Service() {
         val counter = app.container.trafficCounterReader.read(subscriptionId)
         val sample = calculator.add(counter)
         val now = System.currentTimeMillis()
+        val today = LocalDate.now()
+        val dailyUsageRefreshed = refreshActiveSimDailyUsageIfNeeded(
+            repository = repository,
+            today = today,
+            subscriptionId = subscriptionId,
+            now = now
+        )
+        if (
+            !dailyUsageRefreshed &&
+            !sample.reset &&
+            counter.transport == TransportType.MOBILE &&
+            dailyUsageDate == today &&
+            dailyUsageSubscriptionId == subscriptionId
+        ) {
+            activeSimTodayBytes = activeSimTodayBytes?.let { total ->
+                total + sample.rxDeltaBytes + sample.txDeltaBytes
+            }
+        }
 
         if (sample.reset) {
             flushPending(now)
@@ -102,13 +128,40 @@ class NetworkMonitorService : Service() {
         val snapshot = SpeedSnapshot(
             downloadBytesPerSecond = sample.downloadBytesPerSecond,
             uploadBytesPerSecond = sample.uploadBytesPerSecond,
+            activeSimTodayBytes = activeSimTodayBytes,
             transport = counter.transport,
-            activeSimName = if (counter.transport == TransportType.MOBILE) currentSimName else null,
+            activeSimSubscriptionId = subscriptionId,
+            activeSimName = currentSimName,
             sampledAtMillis = now,
             monitoring = true
         )
         app.container.speedStateStore.update(snapshot)
         notificationFactory.notify(snapshot)
+    }
+
+    private suspend fun refreshActiveSimDailyUsageIfNeeded(
+        repository: UsageRepository,
+        today: LocalDate,
+        subscriptionId: Int?,
+        now: Long
+    ): Boolean {
+        if (dailyUsageDate != today || dailyUsageSubscriptionId != subscriptionId) {
+            dailyUsageDate = today
+            dailyUsageSubscriptionId = subscriptionId
+            activeSimTodayBytes = null
+            activeSimUsageInitialized = false
+            lastActiveSimUsageAttemptAt = 0L
+        }
+        if (subscriptionId == null || activeSimUsageInitialized) return false
+        if (now - lastActiveSimUsageAttemptAt < ACTIVE_SIM_USAGE_RETRY_INTERVAL_MILLIS) return false
+        lastActiveSimUsageAttemptAt = now
+
+        val total = runCatching {
+            repository.recordedSimUsage(DateRange(today, today), subscriptionId).totalBytes
+        }.getOrNull() ?: return false
+        activeSimTodayBytes = total
+        activeSimUsageInitialized = true
+        return true
     }
 
     private fun stopMonitoring() {
@@ -165,5 +218,6 @@ class NetworkMonitorService : Service() {
         const val ACTION_STOP = "com.kyanro.sim_speed_viewer.action.STOP_MONITOR"
         private const val SAMPLE_INTERVAL_MILLIS = 1_000L
         private const val PERSIST_INTERVAL_MILLIS = 60_000L
+        private const val ACTIVE_SIM_USAGE_RETRY_INTERVAL_MILLIS = 60_000L
     }
 }

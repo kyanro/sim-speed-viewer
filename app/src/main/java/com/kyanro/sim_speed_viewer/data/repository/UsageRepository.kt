@@ -121,6 +121,18 @@ class UsageRepository(
         )
     }
 
+    suspend fun recordedSimUsage(range: DateRange, subscriptionId: Int): UsageTotals {
+        val zoneId = ZoneId.systemDefault()
+        return database.usageDao().simUsage(
+            startMillis = range.start.atStartOfDay(zoneId).toInstant().toEpochMilli(),
+            endExclusiveMillis = range.endInclusive.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
+        ).asSequence()
+            .filter { it.subscriptionId == subscriptionId }
+            .fold(UsageTotals()) { total, row ->
+                total + UsageTotals(row.rxBytes, row.txBytes)
+            }
+    }
+
     suspend fun refreshSims(): List<SimInfo> {
         val now = System.currentTimeMillis()
         val current = simReader.activeSims()

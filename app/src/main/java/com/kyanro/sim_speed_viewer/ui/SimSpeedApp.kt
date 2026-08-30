@@ -169,7 +169,10 @@ fun SimSpeedApp(viewModel: MainViewModel) {
                     onStop = viewModel::stopMonitoring,
                     onOpenUsageAccess = ::openUsageAccess,
                     onRequestPhonePermission = ::requestPhonePermission,
-                    onOpenHistory = { page = AppPage.HISTORY }
+                    onOpenHistory = { preset ->
+                        viewModel.selectPreset(preset)
+                        page = AppPage.HISTORY
+                    }
                 )
 
                 AppPage.HISTORY -> HistoryScreen(
@@ -203,24 +206,13 @@ private fun DashboardScreen(
     onStop: () -> Unit,
     onOpenUsageAccess: () -> Unit,
     onRequestPhonePermission: () -> Unit,
-    onOpenHistory: () -> Unit
+    onOpenHistory: (PeriodPreset) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            SpeedCard(state)
-        }
-        item {
-            Button(
-                onClick = if (state.isMonitoring) onStop else onStart,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (state.isMonitoring) "速度監視を停止" else "速度監視を開始")
-            }
-        }
         if (!state.hasUsageAccess) {
             item {
                 SetupCard(
@@ -244,15 +236,30 @@ private fun DashboardScreen(
         state.errorMessage?.let { message ->
             item { ErrorCard(message) }
         }
+        item { SectionTitle("現在のデータSIMの通信量") }
         item {
-            SectionTitle("今日の通信量")
+            CurrentDataSimUsageCard(
+                state = state,
+                onOpenHistory = { onOpenHistory(PeriodPreset.THIS_MONTH) }
+            )
         }
         item {
-            UsageOverview(state.todayUsage, onOpenHistory)
+            SectionTitle("現在の通信速度")
+        }
+        item {
+            SpeedCard(state)
+        }
+        item {
+            Button(
+                onClick = if (state.isMonitoring) onStop else onStart,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (state.isMonitoring) "速度監視を停止" else "速度監視を開始")
+            }
         }
         item {
             Text(
-                text = "全体の通信量はAndroidの履歴から補完されます。SIM別は監視中に識別できた分と、停止中のSIM未分類に分かれます。",
+                text = "SIM別は監視中に識別できた分です。監視前や停止中など、SIMを特定できなかったモバイル通信はSIM未分類として分けて表示します。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -333,21 +340,90 @@ private fun SetupCard(title: String, body: String, button: String, onClick: () -
 }
 
 @Composable
-private fun UsageOverview(usage: PeriodUsage?, onOpenHistory: () -> Unit) {
+private fun CurrentDataSimUsageCard(state: MainUiState, onOpenHistory: () -> Unit) {
+    val activeSubscriptionId = state.speed.activeSimSubscriptionId
+        ?: state.sims.firstOrNull { it.isActiveData }?.subscriptionId
+    val activeSim = activeSubscriptionId?.let { id ->
+        state.sims.firstOrNull { it.subscriptionId == id }
+    }
+    val recordedTodayUsage = activeSim?.let { sim -> state.todayUsage?.totalsForSim(sim.subscriptionId) }
+    val recordedMonthUsage = activeSim?.let { sim -> state.monthUsage?.totalsForSim(sim.subscriptionId) }
+    val liveTodayBytes = state.speed.activeSimTodayBytes
+        ?.takeIf { state.speed.activeSimSubscriptionId == activeSubscriptionId }
+    val todayBytes = liveTodayBytes ?: recordedTodayUsage?.totalBytes
+    val unpersistedTodayBytes = if (liveTodayBytes != null && recordedTodayUsage != null) {
+        (liveTodayBytes - recordedTodayUsage.totalBytes).coerceAtLeast(0)
+    } else {
+        0L
+    }
+    val monthBytes = recordedMonthUsage?.totalBytes?.plus(unpersistedTodayBytes)
+    val todayUnattributed = state.todayUsage?.unattributedSimTotals()
+    val monthUnattributed = state.monthUsage?.unattributedSimTotals()
+
     Card(Modifier.fillMaxWidth()) {
-        if (usage == null) {
+        if (activeSim == null) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("現在のデータSIMを確認できません", fontWeight = FontWeight.Bold)
+                Text(
+                    "SIM情報の許可後、監視を開始するとSIM別の通信量を表示できます。",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        } else if (todayBytes == null || monthBytes == null) {
             Box(Modifier.fillMaxWidth().height(140.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
         } else {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                UsageRow("モバイル", usage.mobile, MaterialTheme.colorScheme.primary)
+                Text(activeSim.effectiveName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    "スロット ${activeSim.slotIndex + 1} · データ通信に使用中",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 HorizontalDivider()
-                UsageRow("Wi-Fi", usage.wifi, MaterialTheme.colorScheme.tertiary)
+                Text("今日", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    ByteFormatter.bytes(todayBytes),
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold
+                )
                 HorizontalDivider()
-                UsageRow("合計", usage.total, MaterialTheme.colorScheme.onSurface)
+                Text("今月（1日〜今日）", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    ByteFormatter.bytes(monthBytes),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "このSIMと確認できた監視中の通信量です。導入前や監視停止中の分は含みません。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (
+                    todayUnattributed != null && monthUnattributed != null &&
+                    (todayUnattributed.totalBytes > 0 || monthUnattributed.totalBytes > 0)
+                ) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("SIM未分類（参考）", fontWeight = FontWeight.Medium)
+                            Text(
+                                "今日 ${ByteFormatter.bytes(todayUnattributed.totalBytes)} / " +
+                                    "今月 ${ByteFormatter.bytes(monthUnattributed.totalBytes)}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Text(
+                                "どのSIMの通信かAndroidから判定できなかった分です。",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                }
                 TextButton(onClick = onOpenHistory, modifier = Modifier.align(Alignment.End)) {
-                    Text("詳しい履歴を見る")
+                    Text("今月のSIM別履歴を見る")
                 }
             }
         }

@@ -1,6 +1,6 @@
 # Sim Speed Viewer 実装計画
 
-- 文書状態: MVP 実装・初回実機確認済み v0.2
+- 文書状態: MVP 実装・日次／月次優先表示確認済み v0.3
 - 作成日: 2026-08-30
 - 関連仕様: [PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 - 初期コミット: `514401f Initial commit`
@@ -14,13 +14,14 @@
 - TrafficStats による 1 秒速度計測と平滑化
 - Room、DataStore、WorkManager の基盤
 - 今日・昨日・今月・任意期間、日別グラフ
+- 初期画面の現在のデータSIM向け今日／当月1日〜今日カード
 - フォアグラウンドサービスと常駐通知
-- Android 17 MetricStyle／Live Update 要求と通常通知へのフォールバック
+- 現在のデータSIMの今日を重要指標にした Android 17 の3指標 MetricStyle／Live Update 要求と通常通知へのフォールバック
 - アクティブデータ SIM への監視区間割り当て
 - SIM 名称変更、SIM 未分類、データ消去
 - 定期同期、再起動後の状態復元
 
-Google Pixel 10 Pro XL（Android 17 / API 37）で初回実機確認を実施した。NetworkStats のモバイル／Wi-Fi集計、SIM 2 枚の識別、バックグラウンド監視、MetricStyle 通知、通知からの停止、期間別履歴と日別グラフまで確認済み。長時間・再起動・データ SIM 切替・Android 設定画面との数値比較は継続確認とし、結果は [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md) に記録する。
+Google Pixel 10 Pro XL（Android 17 / API 37）で初回実機確認を実施した。NetworkStats のモバイル／Wi-Fi集計、SIM 2 枚の識別、バックグラウンド監視、現在のデータSIM向け今日／当月カード、3指標 MetricStyle 通知、通知からの停止、アプリ更新後の監視自動復帰、期間別履歴と日別グラフまで確認済み。長時間・端末再起動・データ SIM 切替・Android 設定画面との数値比較は継続確認とし、結果は [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md) に記録する。
 
 ## 1. 現在のプロジェクト
 

@@ -39,6 +39,7 @@ data class MainUiState(
     val hasPhonePermission: Boolean = false,
     val hasNotificationPermission: Boolean = false,
     val todayUsage: PeriodUsage? = null,
+    val monthUsage: PeriodUsage? = null,
     val historyUsage: PeriodUsage? = null,
     val periodPreset: PeriodPreset = PeriodPreset.TODAY,
     val selectedRange: DateRange = DateRange(LocalDate.now(), LocalDate.now()),
@@ -91,13 +92,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val range = mutableState.value.selectedRange
                     val today = LocalDate.now()
                     val todayRange = DateRange(today, today)
+                    val monthRange = DateRange(today.withDayOfMonth(1), today)
                     coroutineScope {
                         val todayDeferred = async { repository.loadPeriod(todayRange) }
-                        val historyDeferred = if (range == todayRange) todayDeferred else async {
-                            repository.loadPeriod(range)
+                        val monthDeferred = if (monthRange == todayRange) todayDeferred else async {
+                            repository.loadPeriod(monthRange)
+                        }
+                        val historyDeferred = when (range) {
+                            todayRange -> todayDeferred
+                            monthRange -> monthDeferred
+                            else -> async { repository.loadPeriod(range) }
                         }
                         RefreshResult(
                             todayUsage = todayDeferred.await(),
+                            monthUsage = monthDeferred.await(),
                             historyUsage = historyDeferred.await(),
                             sims = repository.sims(),
                             lastSyncAt = repository.lastSyncAt()
@@ -108,6 +116,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 mutableState.update {
                     it.copy(
                         todayUsage = result.todayUsage,
+                        monthUsage = result.monthUsage,
                         historyUsage = result.historyUsage,
                         sims = result.sims,
                         lastSyncAt = result.lastSyncAt,
@@ -223,6 +232,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private data class RefreshResult(
         val todayUsage: PeriodUsage,
+        val monthUsage: PeriodUsage,
         val historyUsage: PeriodUsage,
         val sims: List<SimInfo>,
         val lastSyncAt: Long?
