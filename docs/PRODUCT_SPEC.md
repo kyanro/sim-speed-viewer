@@ -1,6 +1,6 @@
 # Sim Speed Viewer 製品仕様
 
-- 文書状態: MVP 実装反映 v0.3
+- 文書状態: MVP 実装・公開方針反映 v0.4
 - 作成日: 2026-08-30
 - 対象アプリ: `com.kyanro.sim_speed_viewer`
 - 対応予定: Android 11（API 30）以上
@@ -141,6 +141,9 @@ Android 10（API 29）以降では SIM 固有の加入者 ID 取得が通常ア�
 ### F-09 データ管理
 
 - 収集データは端末内だけに保存する。
+- Android のクラウドバックアップ、端末間転送、クロスプラットフォーム転送を無効にする。
+- アプリの上書き更新ではデータを維持する。
+- アンインストールまたはアプリデータ消去後は記録を復元しない。
 - ユーザーが保存データを全消去できるようにする。
 - リアルタイム値はメモリ上で更新し、保存用差分は原則 1 分単位にまとめる。
 - 初期案として、分単位の詳細データは 30 日、日別集計は無期限で保持する。実測した容量に応じて変更可能にする。
@@ -237,9 +240,14 @@ MVP では位置情報、連絡先、ストレージ全体、VPN、アクセシ�
 - Wi-Fi SSID 別集計（追加権限とプライバシー検討が必要）
 - 手動スピードテスト
 - アプリ別通信量表示
-- バックアップと端末移行
+- SIM の誤対応を防ぐ明示的なエクスポート／端末移行
 
-## 12. 参考資料
+## 12. ライセンス
+
+- アプリ本体および文書を Apache License 2.0 で公開する。
+- 著作権者表記は `Copyright 2026 kyanro` とする。
+
+## 13. 参考資料
 
 - [NetworkStatsManager](https://developer.android.com/reference/android/app/usage/NetworkStatsManager)
 - [TrafficStats](https://developer.android.com/reference/android/net/TrafficStats)
