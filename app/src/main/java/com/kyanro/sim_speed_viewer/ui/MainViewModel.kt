@@ -14,7 +14,6 @@ import com.kyanro.sim_speed_viewer.data.model.PeriodUsage
 import com.kyanro.sim_speed_viewer.data.model.SimInfo
 import com.kyanro.sim_speed_viewer.data.model.SpeedSnapshot
 import com.kyanro.sim_speed_viewer.monitoring.NetworkMonitorService
-import com.kyanro.sim_speed_viewer.worker.WorkScheduler
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -181,8 +180,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun syncNow() {
-        WorkScheduler.syncNow(app)
-        refresh()
+        viewModelScope.launch {
+            mutableState.update { it.copy(loading = true, errorMessage = null) }
+            runCatching {
+                withContext(Dispatchers.IO) { repository.syncRecent() }
+            }.onSuccess {
+                refresh()
+            }.onFailure { error ->
+                mutableState.update {
+                    it.copy(
+                        loading = false,
+                        errorMessage = error.message ?: "通信量を同期できませんでした"
+                    )
+                }
+            }
+        }
     }
 
     fun clearError() {

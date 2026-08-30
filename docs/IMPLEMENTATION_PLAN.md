@@ -1,6 +1,6 @@
 # Sim Speed Viewer 実装計画
 
-- 文書状態: Draft v0.1
+- 文書状態: MVP 実装・初回実機確認済み v0.2
 - 作成日: 2026-08-30
 - 関連仕様: [PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 - 初期コミット: `514401f Initial commit`
@@ -20,7 +20,7 @@
 - SIM 名称変更、SIM 未分類、データ消去
 - 定期同期、再起動後の状態復元
 
-実機が USB 接続一覧に現れていなかったため、端末固有 API の戻り値、通知の見え方、Android 設定画面との数値差は未検証。結果は [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md) に記録する。
+Google Pixel 10 Pro XL（Android 17 / API 37）で初回実機確認を実施した。NetworkStats のモバイル／Wi-Fi集計、SIM 2 枚の識別、バックグラウンド監視、MetricStyle 通知、通知からの停止、期間別履歴と日別グラフまで確認済み。長時間・再起動・データ SIM 切替・Android 設定画面との数値比較は継続確認とし、結果は [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md) に記録する。
 
 ## 1. 現在のプロジェクト
 

@@ -262,6 +262,11 @@ private fun DashboardScreen(
 
 @Composable
 private fun SpeedCard(state: MainUiState) {
+    val transportLabel = when {
+        !state.isMonitoring -> "計測停止"
+        !state.speed.monitoring -> "接続確認中"
+        else -> state.speed.transport.label
+    }
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(
@@ -287,7 +292,7 @@ private fun SpeedCard(state: MainUiState) {
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(onClick = {}, label = { Text(state.speed.transport.label) })
+                AssistChip(onClick = {}, label = { Text(transportLabel) })
                 AssistChip(
                     onClick = {},
                     label = { Text(if (state.isMonitoring) "監視中" else "停止中") }
