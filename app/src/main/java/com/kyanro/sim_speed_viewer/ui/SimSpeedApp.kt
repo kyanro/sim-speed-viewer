@@ -128,6 +128,10 @@ fun SimSpeedApp(viewModel: MainViewModel) {
         launchSimManagementSettings(context)
     }
 
+    fun openTetheringSettings() {
+        launchTetheringSettings(context)
+    }
+
     fun startMonitor() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !state.hasNotificationPermission) {
             startAfterPermission = true
@@ -177,6 +181,7 @@ fun SimSpeedApp(viewModel: MainViewModel) {
                     onOpenUsageAccess = ::openUsageAccess,
                     onRequestPhonePermission = ::requestPhonePermission,
                     onOpenSimSettings = ::openSimSettings,
+                    onOpenTetheringSettings = ::openTetheringSettings,
                     onOpenHistory = { preset ->
                         viewModel.selectPreset(preset)
                         page = AppPage.HISTORY
@@ -215,6 +220,7 @@ private fun DashboardScreen(
     onOpenUsageAccess: () -> Unit,
     onRequestPhonePermission: () -> Unit,
     onOpenSimSettings: () -> Unit,
+    onOpenTetheringSettings: () -> Unit,
     onOpenHistory: (PeriodPreset) -> Unit
 ) {
     LazyColumn(
@@ -253,15 +259,21 @@ private fun DashboardScreen(
             )
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = onOpenSimSettings,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("SIM切り替え設定を開く")
                 }
+                OutlinedButton(
+                    onClick = onOpenTetheringSettings,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("テザリング設定を開く")
+                }
                 Text(
-                    text = "Androidの設定画面で、データ通信に使うSIMを選択します。",
+                    text = "SIMの切り替えとテザリングは、Androidの設定画面で行います。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -881,6 +893,26 @@ private fun launchSimManagementSettings(context: Context) {
         add(Settings.ACTION_SETTINGS)
     }
 
+    launchSettingsScreen(context, actions, "SIM設定画面を開けませんでした")
+}
+
+private fun launchTetheringSettings(context: Context) {
+    launchSettingsScreen(
+        context = context,
+        actions = listOf(
+            ACTION_TETHER_SETTINGS,
+            Settings.ACTION_WIRELESS_SETTINGS,
+            Settings.ACTION_SETTINGS
+        ),
+        failureMessage = "テザリング設定画面を開けませんでした"
+    )
+}
+
+private fun launchSettingsScreen(
+    context: Context,
+    actions: List<String>,
+    failureMessage: String
+) {
     actions.forEach { action ->
         try {
             context.startActivity(
@@ -894,5 +926,7 @@ private fun launchSimManagementSettings(context: Context) {
         }
     }
 
-    Toast.makeText(context, "SIM設定画面を開けませんでした", Toast.LENGTH_LONG).show()
+    Toast.makeText(context, failureMessage, Toast.LENGTH_LONG).show()
 }
+
+private const val ACTION_TETHER_SETTINGS = "android.settings.TETHER_SETTINGS"
