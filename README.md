@@ -2,6 +2,28 @@
 
 Android 端末の現在の実効通信速度と、モバイル／Wi-Fi の通信量を確認するためのアプリです。データは端末内だけに保存し、通信内容やアクセス先は収集・外部送信しません。
 
+## スクリーンショット
+
+### 通信量・速度モニター
+
+<p align="center">
+  <img src="docs/images/dashboard.png" alt="通信量・速度モニターの初期画面" width="360">
+</p>
+
+### 通知での表示
+
+<p align="center">
+  <img src="docs/images/notification.png" alt="通知領域に表示されたSIM通信量と現在の通信速度" width="720">
+</p>
+
+### にゃーにゃーにゃーのBGM
+
+<p align="center">
+  <img src="docs/images/bgm.png" alt="にゃーにゃーにゃーのBGM再生ボタン" width="720">
+</p>
+
+通知とBGMの画像は、見やすさとプライバシーへの配慮のため、対象部分だけを切り出しています。
+
 ## 現在できること
 
 - ダウンロード／アップロード速度を約 1 秒間隔で表示
