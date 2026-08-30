@@ -5,6 +5,23 @@
 - 関連仕様: [PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 - 初期コミット: `514401f Initial commit`
 
+## 0. 実装状況（2026-08-30）
+
+初回の動作可能な MVP 実装まで完了した。次の項目はコード実装、自動テスト、Lint、デバッグ APK 作成まで確認済み。
+
+- 権限・特別アクセスの状態表示と設定導線
+- NetworkStatsManager によるモバイル／Wi-Fi 履歴
+- TrafficStats による 1 秒速度計測と平滑化
+- Room、DataStore、WorkManager の基盤
+- 今日・昨日・今月・任意期間、日別グラフ
+- フォアグラウンドサービスと常駐通知
+- Android 17 MetricStyle／Live Update 要求と通常通知へのフォールバック
+- アクティブデータ SIM への監視区間割り当て
+- SIM 名称変更、SIM 未分類、データ消去
+- 定期同期、再起動後の状態復元
+
+実機が USB 接続一覧に現れていなかったため、端末固有 API の戻り値、通知の見え方、Android 設定画面との数値差は未検証。結果は [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md) に記録する。
+
 ## 1. 現在のプロジェクト
 
 - Kotlin
