@@ -1,6 +1,6 @@
 # Sim Speed Viewer 実装計画
 
-- 文書状態: MVP 実装・公開方針反映済み v0.4
+- 文書状態: MVP 実装・SIM設定導線反映済み v0.5
 - 作成日: 2026-08-30
 - 関連仕様: [PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 - 初期コミット: `514401f Initial commit`
@@ -15,6 +15,7 @@
 - Room、DataStore、WorkManager の基盤
 - 今日・昨日・今月・任意期間、日別グラフ
 - 初期画面の現在のデータSIM向け今日／当月1日〜今日カード
+- Android公式の全SIMプロファイル管理画面を開くショートカットと設定画面フォールバック
 - フォアグラウンドサービスと常駐通知
 - 現在のデータSIMの今日を重要指標にした Android 17 の3指標 MetricStyle／Live Update 要求と通常通知へのフォールバック
 - アクティブデータ SIM への監視区間割り当て

@@ -1,9 +1,12 @@
 package com.kyanro.sim_speed_viewer.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
@@ -121,6 +124,10 @@ fun SimSpeedApp(viewModel: MainViewModel) {
         )
     }
 
+    fun openSimSettings() {
+        launchSimManagementSettings(context)
+    }
+
     fun startMonitor() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !state.hasNotificationPermission) {
             startAfterPermission = true
@@ -169,6 +176,7 @@ fun SimSpeedApp(viewModel: MainViewModel) {
                     onStop = viewModel::stopMonitoring,
                     onOpenUsageAccess = ::openUsageAccess,
                     onRequestPhonePermission = ::requestPhonePermission,
+                    onOpenSimSettings = ::openSimSettings,
                     onOpenHistory = { preset ->
                         viewModel.selectPreset(preset)
                         page = AppPage.HISTORY
@@ -206,6 +214,7 @@ private fun DashboardScreen(
     onStop: () -> Unit,
     onOpenUsageAccess: () -> Unit,
     onRequestPhonePermission: () -> Unit,
+    onOpenSimSettings: () -> Unit,
     onOpenHistory: (PeriodPreset) -> Unit
 ) {
     LazyColumn(
@@ -242,6 +251,21 @@ private fun DashboardScreen(
                 state = state,
                 onOpenHistory = { onOpenHistory(PeriodPreset.THIS_MONTH) }
             )
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                OutlinedButton(
+                    onClick = onOpenSimSettings,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("SIM切り替え設定を開く")
+                }
+                Text(
+                    text = "Androidの設定画面で、データ通信に使うSIMを選択します。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         item {
             SectionTitle("現在の通信速度")
@@ -846,4 +870,29 @@ private fun formatSyncTime(millis: Long?): String {
     return Instant.ofEpochMilli(millis)
         .atZone(ZoneId.systemDefault())
         .format(DateTimeFormatter.ofPattern("yyyy/M/d HH:mm"))
+}
+
+private fun launchSimManagementSettings(context: Context) {
+    val actions = buildList {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            add(Settings.ACTION_MANAGE_ALL_SIM_PROFILES_SETTINGS)
+        }
+        add(Settings.ACTION_WIRELESS_SETTINGS)
+        add(Settings.ACTION_SETTINGS)
+    }
+
+    actions.forEach { action ->
+        try {
+            context.startActivity(
+                Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            return
+        } catch (_: ActivityNotFoundException) {
+            // Try the next, more general Android settings screen.
+        } catch (_: SecurityException) {
+            // Some manufacturers restrict individual settings activities.
+        }
+    }
+
+    Toast.makeText(context, "SIM設定画面を開けませんでした", Toast.LENGTH_LONG).show()
 }
